@@ -1,0 +1,149 @@
+Garmin Connect IQ SDK 9.3.0, Forerunner 235 simulator (Connect IQ 1.4.4)
+
+A>HELLO
+HELLO, FR235!
+A>SAVE 1 COPY.COM
+A>REN CHECK.COM=COPY.COM
+A>CHECK
+HELLO, FR235!
+A>DIR
+A: README   TXT : HELLO    COM : CHECK    COM
+CP/M blocked for input at A>
+RAM overlay sectors: 3
+
+Keyboard integration test using the FR235 simulator's app button handlers:
+
+Keyboard test entered: TYPE README.TXT
+A>TYPE README.TXT
+Original CP/M 2.2 on the FR235.
+Disk writes live in RAM until you exit.
+CP/M blocked for input at A>
+RAM overlay sectors: 3
+
+DDT integration test with scripted CP/M input on the FR235 simulator:
+
+A>DIR
+A: README   TXT : HELLO    COM : DDT      COM : CHECK    COM
+A>DDT HELLO.COM
+DDT VERS 2.2
+NEXT  PC
+0180 0100
+-L100,108
+  0100  MVI  C,09
+  0102  LXI  D,0109
+  0105  CALL 0005
+  0108  RET
+  0109
+-T1
+C0Z0M0E0I0 A=00 B=0000 D=0000 H=0000 S=0100 P=0100 MVI  C,09*0102
+-G0
+A>HELLO
+HELLO, FR235!
+CP/M blocked for input at A>
+RAM overlay sectors: 3
+
+Runaway program recovery test in the FR235 simulator with scripted input:
+
+A>DDT
+DDT VERS 2.2
+-S100
+0100 01 C3
+0101 BC 00
+0102 0F 01
+0103 C3 .
+-L100
+  0100  JMP  0100
+
+[Other disassembly rows omitted]
+
+-G100
+Test reached JMP 0100 after six CPU slices. Pressing Start.
+Stopped. Warm booting CP/M.
+CP/M blocked for input at A>
+RAM overlay sectors: 3
+
+Console utilities and automatic loop prompt test in the FR235 simulator:
+
+A>MEM
+Guest RAM: 16 KiB (0000-3FFFh)
+Program load: 0100h
+BDOS entry: 2C06h
+A>ECHO   HELLO $ FR235
+HELLO $ FR235
+A>VER
+CP/M 2.2
+A>REBOOT
+A>HELP
+FR235 CP/M commands
+DIR       List files
+TYPE file Show a text file
+CLS       Clear the screen
+MEM       Show guest memory
+ECHO text Print text
+VER       Show CP/M version
+REBOOT    Warm boot CP/M
+DDT       Open the debugger
+HELP      Show this list
+A>CLS
+CP/M blocked for input at A>
+RAM overlay sectors: 3
+CLS verified: only the new A> prompt remains.
+Loop dialog displayed at 0100.
+Back continued the loop without re-prompting.
+Loop dialog displayed at 0110.
+A>
+CP/M blocked for input at A>
+RAM overlay sectors: 3
+Start warm-booted to A>; guest-only screen and three overlay sectors verified.
+
+ED creation and re-edit test in the FR235 simulator, with ^Z sent through the watch keyboard:
+
+A>ED NOTE.TXT
+NEW FILE
+     : *i
+    1:  Hello watch
+Selected ^Z on the watch keyboard.
+     : *e
+A>TYPE NOTE.TXT
+Hello watch
+A>ED NOTE.TXT
+     : *#A
+    1: *B
+    1: *i
+    1:  Added later
+Selected ^Z on the watch keyboard.
+    2: *E
+A>TYPE NOTE.TXT
+Added later
+Hello watch
+A>DIR
+A: README   TXT : HELLO    COM : DDT      COM : CLS      COM
+A: MEM      COM : ECHO     COM : VER      COM : REBOOT   COM
+A: HELP     COM : ED       COM : CHECK    COM : NOTE     TXT
+A: NOTE     BAK
+CP/M blocked for input at A>
+RAM overlay sectors: 6
+
+Persistent disk test in the FR235 simulator, using a separate app ID:
+
+Restored sectors on app launch: 0
+A>ED PERSIST.TXT
+NEW FILE
+     : *i
+    1:  Hello from ED on FR235
+     : *E
+A>TYPE PERSIST.TXT
+Hello from ED on FR235
+CP/M blocked for input at A>
+Disk overlay sectors: 2
+App exited normally.
+
+Restored sectors on app launch: 2
+A>DIR
+A: README   TXT : HELLO    COM : DDT      COM : CLS      COM
+A: MEM      COM : ECHO     COM : VER      COM : REBOOT   COM
+A: HELP     COM : ED       COM : PERSIST  BAK : PERSIST  TXT
+A>TYPE PERSIST.TXT
+Hello from ED on FR235
+CP/M blocked for input at A>
+Disk overlay sectors: 2

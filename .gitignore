@@ -1,0 +1,4 @@
+*.PRG
+*.PRG.debug.xml
+*.der
+__pycache__/
