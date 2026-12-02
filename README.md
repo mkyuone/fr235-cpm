@@ -20,6 +20,7 @@ Enter these commands at `A>` on drive `A:`. **Help** is also available as a pres
 | `MEM` | Shows the 16 KiB guest address range, program load address, and live BDOS entry address. |
 | `ECHO HELLO` | Prints `HELLO`. The CP/M command processor supplies the text in uppercase. |
 | `VER` | Reads and displays the version reported by BDOS. |
+| `TIME` | Shows the watch's current local time as `HH:MM:SS` in 24-hour format. |
 | `REBOOT` | Calls CP/M's warm-boot vector and keeps completed RAM-disk writes. |
 | `HELP` | Lists the common commands. |
 
@@ -43,6 +44,8 @@ If the guest repeatedly executes an instruction that jumps to itself, the emulat
 The guest BIOS retains up to 16 changed 128-byte sectors, for 2 KiB of raw disk changes including directory entries and ED backups. Rewriting a changed sector reuses its slot. If all slots are in use, a write to a new sector returns a disk error to CP/M.
 
 CP/M warm boots preserve the changes. On normal app exit, the FR235's Connect IQ 1.x object store saves the current disk overlay and restores it the next time you launch the app. Files live inside the app's virtual `A:` drive. [Garmin's Object Store documentation](https://developer.garmin.com/connect-iq/core-topics/persisting-data/)
+
+`TIME.COM` reads the watch clock through emulator I/O ports `F0h`–`F2h`. Reading `F0h` samples hours, minutes, and seconds together. The utility occupies the final directory entry and a new block so earlier disk snapshots keep their file locations. If an older virtual disk already uses that last directory entry, its file takes precedence.
 
 `boot-transcript.txt` contains the simulator console output. The build targets the Forerunner 235 and was tested using Garmin's default FR235 simulator profile, which reports Connect IQ 1.4.4. A physical watch test is pending.
 

@@ -31,9 +31,11 @@ class CpmMachine {
     private var terminalLine = "";
     private var selfJumpCount = 0;
     private var ignoredLoopAddress = -1;
+    private var clockMinute = 0;
+    private var clockSecond = 0;
 
     function initialize() {
-        cpu = new Intel8080();
+        cpu = new Intel8080(method(:readPort));
         overlay = new SectorOverlay();
         image = cpmImage();
         input = "DIR\r".toUtf8Array();
@@ -51,7 +53,7 @@ class CpmMachine {
         cpu.putWord(DPB, 26);
         cpu.poke(DPB + 2, 3);
         cpu.poke(DPB + 3, 7);
-        cpu.putWord(DPB + 5, 242);
+        cpu.putWord(DPB + 5, 244);
         cpu.putWord(DPB + 7, 63);
         cpu.poke(DPB + 9, 0xc0);
         cpu.putWord(DPB + 11, 16);
@@ -61,6 +63,19 @@ class CpmMachine {
     function putJump(address, target) {
         cpu.poke(address, 0xc3);
         cpu.putWord(address + 1, target);
+    }
+
+    function readPort(port as Lang.Number) as Lang.Number {
+        switch (port) {
+            case 0xf0:
+                var now = System.getClockTime();
+                clockMinute = now.min;
+                clockSecond = now.sec;
+                return now.hour;
+            case 0xf1: return clockMinute;
+            case 0xf2: return clockSecond;
+        }
+        return 255;
     }
 
     function replaceInput(text as Lang.String) {
@@ -181,6 +196,12 @@ class CpmMachine {
         if (!validSector()) { cpu.registers[7] = 1; return; }
         var diskSector = track * 26 + sector;
         if (overlay.read(diskSector, cpu, dma)) {
+            // Older disk snapshots may contain the final directory record.
+            // Fill the reserved slot only if it is empty.
+            if (diskSector == 67 && cpu.peek(dma + 96) == 0xe5) {
+                var directory = WatchUi.loadResource(Rez.Strings.GuestSector67) as Lang.String;
+                copyBase64(dma + 96, directory.substring(128, directory.length()) as Lang.String);
+            }
             cpu.registers[7] = 0;
             return;
         }
@@ -193,7 +214,7 @@ class CpmMachine {
     }
 
     function validSector() {
-        return selected && track < 77 && sector < 26;
+        return selected && track < 78 && sector < 26;
     }
 
     function writeSector() {

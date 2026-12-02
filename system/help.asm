@@ -10,6 +10,7 @@ text:   db 'FR235 CP/M commands',13,10
         db 'MEM       Show guest memory',13,10
         db 'ECHO text Print text',13,10
         db 'VER       Show CP/M version',13,10
+        db 'TIME      Show local time',13,10
         db 'REBOOT    Warm boot CP/M',13,10
         db 'DDT       Open the debugger',13,10
         db 'ED file   Edit a text file',13,10

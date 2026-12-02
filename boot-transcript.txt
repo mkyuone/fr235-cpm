@@ -147,3 +147,19 @@ A>TYPE PERSIST.TXT
 Hello from ED on FR235
 CP/M blocked for input at A>
 Disk overlay sectors: 2
+
+Clock and disk upgrade test in the FR235 simulator with the previous saved disk:
+
+A>DIR
+A: README   TXT : HELLO    COM : DDT      COM : CLS      COM
+A: MEM      COM : ECHO     COM : VER      COM : REBOOT   COM
+A: HELP     COM : ED       COM : PERSIST  BAK : PERSIST  TXT
+A: TIME     COM
+A>TIME
+Clock sample 13:27:16
+13:27:16
+A>TYPE PERSIST.TXT
+Hello from ED on FR235
+A>TIME
+Clock sample 13:27:30
+13:27:30

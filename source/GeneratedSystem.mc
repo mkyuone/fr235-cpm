@@ -170,6 +170,8 @@ function diskImageSector(sector) as Lang.ResourceId or Null {
         case 221: return Rez.Strings.GuestSector221;
         case 222: return Rez.Strings.GuestSector222;
         case 223: return Rez.Strings.GuestSector223;
+        case 67: return Rez.Strings.GuestSector67;
+        case 2004: return Rez.Strings.GuestSector2004;
     }
     return null;
 }

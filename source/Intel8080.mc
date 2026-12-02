@@ -3,14 +3,16 @@ using Toybox.Lang;
 class Intel8080 {
     // 256-byte pages are allocated on demand. Each Number holds four guest bytes.
     private var pages as Lang.Array<Lang.Array<Lang.Number or Null> or Null>;
+    private var readPort as Lang.Method;
     var registers as Lang.Array<Lang.Number> = [0, 0, 0, 0, 0, 0, 0, 0];
     var pc = 0;
     var sp = 0;
     var flags = 2;
     var halted = false;
 
-    function initialize() {
+    function initialize(portInput as Lang.Method) {
         pages = new [64];
+        readPort = portInput;
     }
 
     function peek(address) {
@@ -242,7 +244,7 @@ class Intel8080 {
             case 0xcd: case 0xdd: case 0xed: case 0xfd:
                 address = fetchWord(); push(pc); pc = address; break;
             case 0xd3: fetch(); break;
-            case 0xdb: fetch(); registers[7] = 255; break;
+            case 0xdb: registers[7] = readPort.invoke(fetch()) as Lang.Number; break;
             case 0xe3:
                 var previous = word(sp);
                 putWord(sp, pair(2));
