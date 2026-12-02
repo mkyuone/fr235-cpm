@@ -163,3 +163,79 @@ Hello from ED on FR235
 A>TIME
 Clock sample 13:27:30
 13:27:30
+
+Tiny BASIC program and disk round-trip in the FR235 simulator:
+
+A>BASIC
+SHERRY BROTHERS TINY BASIC VER. 3.1
+OK
+CP/M blocked for input at >
+Disk overlay sectors: 0
+>PRINT 6*7
+    42
+OK
+>10 FOR A=1 TO 3
+>20 PRINT A*A
+>30 NEXT A
+>40 STOP
+>LIST
+  10 FOR A=1 TO 3
+  20 PRINT A*A
+  30 NEXT A
+  40 STOP
+OK
+>RUN
+     1
+     4
+     9
+OK
+>SAVE DEMO
+OK
+>NEW
+OK
+>LOAD DEMO
+OK
+>RUN
+     1
+     4
+     9
+OK
+>BYE
+A>DIR
+A: README   TXT : HELLO    COM : DDT      COM : CLS      COM
+A: MEM      COM : ECHO     COM : VER      COM : REBOOT   COM
+A: HELP     COM : ED       COM : DEMO     TBI : BASIC    COM
+A: TIME     COM
+
+Nested shortcut test in the FR235 simulator:
+
+CP/M blocked for input at A>
+Shortcut routing and TYPE/ED drafts verified.
+A>TIME
+14:19:28
+CP/M blocked for input at A>
+A>BASIC
+CP/M blocked for input at >
+BASIC: keyboard only.
+A>ED SCRATCH.TXT
+CP/M blocked for input at      : *
+ED: keyboard only.
+A>DDT
+CP/M blocked for input at -
+DDT: keyboard only.
+-G0
+A>ERA *.*
+CP/M blocked for input at ALL (Y/N)?
+CP/M confirmation: keyboard only.
+ALL (Y/N)?N
+CP/M blocked for input at A>
+Shortcut integration test passed.
+
+Keyboard layout and input test in the FR235 simulator:
+
+CP/M blocked for input at A>
+Space, Delete, lowercase, Ctrl+Z and draft clipping verified.
+Column recalled for the second C. Enter sent the draft.
+A>ECHO CC
+CC
+CP/M blocked for input at A>

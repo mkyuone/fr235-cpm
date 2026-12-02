@@ -170,8 +170,28 @@ function diskImageSector(sector) as Lang.ResourceId or Null {
         case 221: return Rez.Strings.GuestSector221;
         case 222: return Rez.Strings.GuestSector222;
         case 223: return Rez.Strings.GuestSector223;
-        case 67: return Rez.Strings.GuestSector67;
         case 2004: return Rez.Strings.GuestSector2004;
+        case 2012: return Rez.Strings.GuestSector2012;
+        case 2013: return Rez.Strings.GuestSector2013;
+        case 2014: return Rez.Strings.GuestSector2014;
+        case 2015: return Rez.Strings.GuestSector2015;
+        case 2016: return Rez.Strings.GuestSector2016;
+        case 2017: return Rez.Strings.GuestSector2017;
+        case 2018: return Rez.Strings.GuestSector2018;
+        case 2019: return Rez.Strings.GuestSector2019;
+        case 2020: return Rez.Strings.GuestSector2020;
+        case 2021: return Rez.Strings.GuestSector2021;
+        case 2022: return Rez.Strings.GuestSector2022;
+        case 2023: return Rez.Strings.GuestSector2023;
+        case 2024: return Rez.Strings.GuestSector2024;
+        case 2025: return Rez.Strings.GuestSector2025;
+        case 2026: return Rez.Strings.GuestSector2026;
+        case 2027: return Rez.Strings.GuestSector2027;
+        case 2028: return Rez.Strings.GuestSector2028;
+        case 2029: return Rez.Strings.GuestSector2029;
+        case 2030: return Rez.Strings.GuestSector2030;
+        case 2031: return Rez.Strings.GuestSector2031;
+        case 67: return Rez.Strings.GuestSector67;
     }
     return null;
 }

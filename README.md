@@ -6,13 +6,17 @@ This Connect IQ watch app runs original Digital Research CP/M 2.2 CCP and BDOS c
 
 The terminal shows 33 columns by 14 rows in a left-aligned, fixed-width bitmap font. Output wraps at the right edge, and older lines scroll off the top as new lines arrive. A small underline marks where CP/M is waiting for input. The font is the public-domain Fixed 5×8 from [X.Org font-misc-misc 1.1.3](https://xorg.freedesktop.org/archive/individual/font/font-misc-misc-1.1.3.tar.xz), subset to printable ASCII.
 
-On launch, the app lists the current `A:` files with `DIR` and waits at `A>` with **Keyboard** selected. Press **Start** to open it, or use **Up/Down** to browse the preset commands. To try the disk-write demo, run **HELLO**, **Save copy**, **Rename copy**, and **Run CHECK** in that order. **Erase CHECK** deletes the demo copy.
+On launch, the app lists the current `A:` files with `DIR` and waits at `A>`. Press **Start** to open the keyboard. At the CP/M command prompt, **Up/Down** opens and browses the shortcut menu. **Start** selects an item and **Back** returns one level or closes the menu.
 
-In the keyboard, use **Up/Down** to highlight a row and **Start** to select it. Use **Up/Down** again to highlight a key, then press **Start** to type it. The bottom row offers **Space**, **Del**, **Enter**, and **^Z** (Ctrl+Z). The **abc**, **Sym**, and **ABC** key cycles between lowercase, punctuation, and uppercase. **Enter** sends the draft as a line. **^Z** sends the draft followed by Ctrl+Z. The keyboard accepts up to 80 characters per line. **Back** returns from key selection to row selection, cancels the draft from row selection, or exits the app from the console.
+The main menu contains **Keyboard**, **DIR**, **Type file…**, **Programs**, and **System**. **Type file…** opens a draft with `TYPE ` filled in. **Programs** contains **BASIC**, **ED…** (a draft with `ED ` filled in), and **DDT**. **System** contains **TIME**, **CLS**, **HELP**, **MEM**, and **VER**. Inside a guest program or at a CP/M confirmation prompt, **Start** opens the keyboard directly.
+
+The keyboard shows the current guest prompt above the draft. The draft scrolls horizontally as you type, up to 80 characters. Use **Up/Down** to highlight a row and **Start** to select it. Use **Up/Down** again to highlight a key, then press **Start** to type it. Each character row remembers the last key you typed there during the draft.
+
+The bottom row opens on **Enter** and also offers **Space**, **Del**, **abc/Sym/ABC**, and **^Z**. The layout key cycles between lowercase, punctuation, and uppercase. **Enter** sends the draft as a line. **^Z** sends the draft followed by Ctrl+Z. **Back** returns from key selection to row selection, cancels the draft from row selection, or exits the app from the console.
 
 ## Console utilities
 
-Enter these commands at `A>` on drive `A:`. **Help** is also available as a preset.
+Enter these commands at `A>` on drive `A:`. The **System** menu provides shortcuts for common utilities.
 
 | Command | What it does |
 | --- | --- |
@@ -23,6 +27,20 @@ Enter these commands at `A>` on drive `A:`. **Help** is also available as a pres
 | `TIME` | Shows the watch's current local time as `HH:MM:SS` in 24-hour format. |
 | `REBOOT` | Calls CP/M's warm-boot vector and keeps completed RAM-disk writes. |
 | `HELP` | Lists the common commands. |
+
+## Tiny BASIC
+
+Run `BASIC` at `A>` to start Sherry Brothers Tiny BASIC 3.1, a CP/M port of Li-Chen Wang's Palo Alto Tiny BASIC. Open the watch keyboard at the `>` prompt and send each line with **Enter**.
+
+```basic
+10 FOR A=1 TO 3
+20 PRINT A*A
+30 NEXT A
+40 STOP
+RUN
+```
+
+This prints `1`, `4`, and `9`. Use `LIST` to see the program, `SAVE DEMO` to store it as `DEMO.TBI`, `NEW` to clear the in-memory program, and `LOAD DEMO` to reopen it. `BYE` returns to CP/M. The `.TBI` file uses Tiny BASIC's own format and counts toward the virtual disk's 2 KiB budget for changes. [Original TINIDISK source archive](https://www.nicholson.com/rhn/files/tinybasic.tar.Z)
 
 ## Edit a text file with ED
 
@@ -35,7 +53,7 @@ Lowercase `i` preserves the case of the inserted text. After saving with `E`, wa
 
 ## Debug a program with DDT
 
-Drive `A:` includes Digital Research's `DDT.COM` version 2.2. From `A>`, use the **DDT** preset to start the debugger. To start it with the demo program loaded, type `DDT HELLO.COM` instead. At the `-` prompt, open **Keyboard** to enter `L100,108` to disassemble the demo, `T1` to step one instruction, or `G0` to return to CP/M. See the [Digital Research CP/M manual](https://www.bitsavers.org/pdf/morrow/programs/Digital_Research_CPM_2.2_Manual_Morrow_1978.pdf#page=137) for the other commands.
+Drive `A:` includes Digital Research's `DDT.COM` version 2.2. From `A>`, select **DDT** in **Programs** to start the debugger. To start it with the demo program loaded, type `DDT HELLO.COM`. At the `-` prompt, press **Start** and enter `L100,108` to disassemble the demo, `T1` to step one instruction, or `G0` to return to CP/M. See the [Digital Research CP/M manual](https://www.bitsavers.org/pdf/morrow/programs/Digital_Research_CPM_2.2_Manual_Morrow_1978.pdf#page=137) for the other commands.
 
 If the guest repeatedly executes an instruction that jumps to itself, the emulator pauses it and opens a dialog. Press **Start** to warm-boot to `A>`, or **Back** to keep running. Keeping the loop running dismisses the dialog until execution leaves that address. The footer still offers a manual **Stop** or **Reboot** for other loops and halts. The dialog and footer carry emulator status separately from guest terminal output. A warm boot retains completed RAM-disk writes. When testing a loop in DDT, use `T1` to step through it and stay in the debugger.
 
@@ -45,7 +63,7 @@ The guest BIOS retains up to 16 changed 128-byte sectors, for 2 KiB of raw disk 
 
 CP/M warm boots preserve the changes. On normal app exit, the FR235's Connect IQ 1.x object store saves the current disk overlay and restores it the next time you launch the app. Files live inside the app's virtual `A:` drive. [Garmin's Object Store documentation](https://developer.garmin.com/connect-iq/core-topics/persisting-data/)
 
-`TIME.COM` reads the watch clock through emulator I/O ports `F0h`–`F2h`. Reading `F0h` samples hours, minutes, and seconds together. The utility occupies the final directory entry and a new block so earlier disk snapshots keep their file locations. If an older virtual disk already uses that last directory entry, its file takes precedence.
+`TIME.COM` reads the watch clock through emulator I/O ports `F0h`–`F2h`. Reading `F0h` samples hours, minutes, and seconds together. `TIME.COM` and `BASIC.COM` occupy reserved entries in the last directory record and use added blocks so earlier disk snapshots keep their file locations. If an older virtual disk already uses a reserved directory entry, its file takes precedence.
 
 `boot-transcript.txt` contains the simulator console output. The build targets the Forerunner 235 and was tested using Garmin's default FR235 simulator profile, which reports Connect IQ 1.4.4. A physical watch test is pending.
 

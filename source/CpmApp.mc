@@ -17,17 +17,24 @@ class CpmView extends WatchUi.View {
     private const CELL_WIDTH = 5;
     private const ROW_PITCH = 9;
     private const TERMINAL_TOP = 26;
+    private const MENU_CLOSED = -1;
+    private const SHORTCUTS = 0;
+    private const PROGRAMS = 1;
+    private const SYSTEM_MENU = 2;
     private var machine as CpmMachine;
     private var runner as Timer.Timer;
     private var keyboard as CpmKeyboard;
     private var terminalFont as WatchUi.FontResource;
     private var keyboardOpen = false;
     private var warmingGuest = false;
+    private var menu = MENU_CLOSED;
     private var choice = 0;
-    private var commands as Lang.Array<Lang.String> = ["", "DIR", "HELLO", "TYPE README.TXT", "SAVE 1 COPY.COM",
-        "REN CHECK.COM=COPY.COM", "CHECK", "ERA CHECK.COM", "HELP", "DDT"];
-    private var commandLabels as Lang.Array<Lang.String> = ["Keyboard", "DIR", "HELLO", "Read README", "Save copy",
-        "Rename copy", "Run CHECK", "Erase CHECK", "Help", "DDT"];
+    private var menuTitles as Lang.Array<Lang.String> = ["Shortcuts", "Programs", "System"];
+    private var menuItems as Lang.Array<Lang.Array<Lang.String>> = [
+        ["Keyboard", "DIR", "Type file...", "Programs >", "System >"],
+        ["BASIC", "ED...", "DDT"],
+        ["TIME", "CLS", "HELP", "MEM", "VER"]
+    ];
 
     function initialize() {
         View.initialize();
@@ -48,12 +55,13 @@ class CpmView extends WatchUi.View {
     }
 
     function choose(step) {
-        if (machine.selfLoopAddress >= 0) { return; }
         if (keyboardOpen) {
             keyboard.move(step);
-        } else {
-            choice = (choice + step + commands.size()) % commands.size();
-        }
+        } else if (machine.waiting && machine.shellInput) {
+            if (menu == MENU_CLOSED) { menu = SHORTCUTS; }
+            var count = menuItems[menu].size();
+            choice = (choice + step + count) % count;
+        } else { return; }
         WatchUi.requestUpdate();
     }
 
@@ -63,7 +71,7 @@ class CpmView extends WatchUi.View {
                 runner.stop();
                 machine.interrupt();
                 warmingGuest = true;
-                choice = 0;
+                closeShortcuts();
                 runner.start(method(:tick), 50, true);
                 WatchUi.requestUpdate();
             }
@@ -76,21 +84,48 @@ class CpmView extends WatchUi.View {
                 sendInput(entered);
             }
             WatchUi.requestUpdate();
-        } else if (choice == 0) {
+        } else if (!machine.shellInput || menu == MENU_CLOSED) {
             openKeyboard();
         } else {
-            sendInput(commands[choice] + "\r");
+            selectShortcut();
         }
     }
 
+    function selectShortcut() {
+        if (menu == SHORTCUTS) {
+            switch (choice) {
+                case 0: openKeyboard(); break;
+                case 1: sendInput("DIR\r"); break;
+                case 2: openDraft("TYPE "); break;
+                case 3: menu = PROGRAMS; choice = 0; break;
+                case 4: menu = SYSTEM_MENU; choice = 0; break;
+            }
+        } else if (menu == PROGRAMS && choice == 1) {
+            openDraft("ED ");
+        } else {
+            sendInput(menuItems[menu][choice] + "\r");
+        }
+        WatchUi.requestUpdate();
+    }
+
+    function closeShortcuts() {
+        menu = MENU_CLOSED;
+        choice = 0;
+    }
+
     function sendInput(text as Lang.String) {
+        closeShortcuts();
         machine.replaceInput(text);
         runner.start(method(:tick), 50, true);
     }
 
     function openKeyboard() {
+        return openDraft("");
+    }
+
+    function openDraft(draft as Lang.String) {
         if (!machine.waiting || keyboardOpen) { return false; }
-        keyboard.reset();
+        keyboard.reset(draft);
         keyboardOpen = true;
         WatchUi.requestUpdate();
         return true;
@@ -103,8 +138,14 @@ class CpmView extends WatchUi.View {
             WatchUi.requestUpdate();
             return true;
         }
-        if (!keyboardOpen) { return false; }
-        if (!keyboard.back()) { keyboardOpen = false; }
+        if (keyboardOpen) {
+            if (!keyboard.back()) { keyboardOpen = false; }
+        } else if (menu == SHORTCUTS) {
+            closeShortcuts();
+        } else if (menu != MENU_CLOSED) {
+            choice = menu == PROGRAMS ? 3 : 4;
+            menu = SHORTCUTS;
+        } else { return false; }
         WatchUi.requestUpdate();
         return true;
     }
@@ -114,7 +155,7 @@ class CpmView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
         if (keyboardOpen) {
-            keyboard.draw(dc, terminalFont);
+            keyboard.draw(dc, terminalFont, machine.screen[machine.screen.size() - 1]);
             return;
         }
         var left = center - (machine.SCREEN_COLUMNS * CELL_WIDTH) / 2;
@@ -140,9 +181,34 @@ class CpmView extends WatchUi.View {
         if (machine.loading) { status = warmingGuest ? "Warm booting CP/M" : "Loading system"; }
         if (machine.halted) { status = "Halted | Start: reboot"; }
         if (machine.selfLoopAddress >= 0) { status = "Guest paused"; }
-        if (machine.waiting) { status = "Start: " + commandLabels[choice]; }
+        if (machine.waiting) {
+            status = machine.shellInput ? "Start: Keyboard  Up/Dn: Menu" : "Start: Keyboard";
+            if (menu != MENU_CLOSED) { status = "Start: select    Back: return"; }
+        }
         dc.drawText(center, 160, terminalFont, status, Graphics.TEXT_JUSTIFY_CENTER);
         if (machine.selfLoopAddress >= 0) { drawLoopPrompt(dc); }
+        if (machine.waiting && machine.shellInput && menu != MENU_CLOSED) { drawShortcuts(dc, center); }
+    }
+
+    function drawShortcuts(dc, center) {
+        var items = menuItems[menu];
+        var height = 22 + items.size() * 13;
+        var top = (dc.getHeight() - height) / 2;
+        var left = center - 69;
+        dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(left, top, 138, height);
+        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.drawRectangle(left, top, 137, height - 1);
+        dc.drawText(center, top + 7, terminalFont, menuTitles[menu], Graphics.TEXT_JUSTIFY_CENTER);
+        for (var row = 0; row < items.size(); row += 1) {
+            var y = top + 20 + row * 13;
+            if (row == choice) {
+                dc.setColor(Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
+                dc.fillRectangle(left + 3, y, 132, 12);
+            }
+            dc.setColor(row == choice ? Graphics.COLOR_BLACK : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(left + 9, y + 2, terminalFont, items[row], Graphics.TEXT_JUSTIFY_LEFT);
+        }
     }
 
     function drawLoopPrompt(dc) {

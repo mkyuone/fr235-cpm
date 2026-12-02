@@ -9,6 +9,8 @@ class CpmMachine {
     private const TRAPS = 0x3a40;
     private const DPH = 0x3b00;
     private const DPB = 0x3b10;
+    // Top-level CCP CALL readcom in the bundled 2400h image.
+    private const SHELL_READ = 0x2795;
 
     const SCREEN_COLUMNS = 33;
     private const SCREEN_ROWS = 14;
@@ -16,6 +18,7 @@ class CpmMachine {
     var screen as Lang.Array<Lang.String> = [""];
     var loading = true;
     var waiting = false;
+    var shellInput = false;
     var halted = false;
     var selfLoopAddress = -1;
     private var cpu as Intel8080;
@@ -53,7 +56,7 @@ class CpmMachine {
         cpu.putWord(DPB, 26);
         cpu.poke(DPB + 2, 3);
         cpu.poke(DPB + 3, 7);
-        cpu.putWord(DPB + 5, 244);
+        cpu.putWord(DPB + 5, 247);
         cpu.putWord(DPB + 7, 63);
         cpu.poke(DPB + 9, 0xc0);
         cpu.putWord(DPB + 11, 16);
@@ -102,6 +105,7 @@ class CpmMachine {
 
     function beginBoot() {
         loading = true;
+        shellInput = false;
         imageOffset = 0;
         selfLoopAddress = -1;
         selfJumpCount = 0;
@@ -138,6 +142,11 @@ class CpmMachine {
                 if (!bios(vector / 3)) { return; }
             } else {
                 var previousPc = cpu.pc;
+                if (previousPc == SHELL_READ && cpu.peek(SHELL_READ) == 0xcd && cpu.word(SHELL_READ + 1) == 0x2539) {
+                    shellInput = true;
+                } else if (shellInput && previousPc == SHELL_READ + 3) {
+                    shellInput = false;
+                }
                 cpu.step();
                 if (cpu.pc != previousPc) {
                     selfJumpCount = 0;
@@ -196,12 +205,7 @@ class CpmMachine {
         if (!validSector()) { cpu.registers[7] = 1; return; }
         var diskSector = track * 26 + sector;
         if (overlay.read(diskSector, cpu, dma)) {
-            // Older disk snapshots may contain the final directory record.
-            // Fill the reserved slot only if it is empty.
-            if (diskSector == 67 && cpu.peek(dma + 96) == 0xe5) {
-                var directory = WatchUi.loadResource(Rez.Strings.GuestSector67) as Lang.String;
-                copyBase64(dma + 96, directory.substring(128, directory.length()) as Lang.String);
-            }
+            if (diskSector == 67) { restoreBundledEntries(); }
             cpu.registers[7] = 0;
             return;
         }
@@ -213,8 +217,20 @@ class CpmMachine {
         cpu.registers[7] = 0;
     }
 
+    function restoreBundledEntries() {
+        // The final directory record has reserved slots for BASIC and TIME.
+        // Fill a slot only if a previous snapshot left it empty.
+        var directory = WatchUi.loadResource(Rez.Strings.GuestSector67) as Lang.String;
+        if (cpu.peek(dma) == 0xe5) {
+            copyBase64(dma, directory.substring(0, 43) as Lang.String);
+        }
+        if (cpu.peek(dma + 96) == 0xe5) {
+            copyBase64(dma + 96, directory.substring(128, directory.length()) as Lang.String);
+        }
+    }
+
     function validSector() {
-        return selected && track < 78 && sector < 26;
+        return selected && track < 79 && sector < 26;
     }
 
     function writeSector() {

@@ -16,7 +16,7 @@ class SectorOverlay {
             for (var index = 0; index < record.size(); index += 1) {
                 if (!(record[index] instanceof Lang.Number)) { return; }
             }
-            if (record[0] < 52 || record[0] >= 78 * 26) { return; }
+            if (record[0] < 52 || record[0] >= 79 * 26) { return; }
         }
         sectors = stored as Lang.Array<Lang.Array<Lang.Number>>;
     }

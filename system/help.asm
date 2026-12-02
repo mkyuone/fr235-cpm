@@ -14,4 +14,5 @@ text:   db 'FR235 CP/M commands',13,10
         db 'REBOOT    Warm boot CP/M',13,10
         db 'DDT       Open the debugger',13,10
         db 'ED file   Edit a text file',13,10
+        db 'BASIC     Open Tiny BASIC',13,10
         db 'HELP      Show this list',13,10,'$'
